@@ -107,6 +107,40 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 .btn-next:hover{border-color:var(--accent);background:var(--surface2)}
 .btn-skip{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:14px 22px;font-size:15px;cursor:pointer;font-family:'Syne',sans-serif;transition:color .15s}
 .btn-skip:hover{color:var(--text)}
+.btn-view{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:14px 22px;font-size:15px;cursor:pointer;font-family:'Syne',sans-serif;transition:color .15s,border-color .15s;margin-left:auto}
+.btn-view:hover{color:var(--accent2);border-color:var(--accent)}
+
+/* full Q&A modal */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:100;overflow-y:auto;padding:24px 16px 60px;backdrop-filter:blur(4px)}
+.modal-overlay.show{display:block;animation:fadeIn .2s ease}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-box{max-width:800px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:24px;overflow:hidden}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:20px 28px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:1}
+.modal-title{font-size:17px;font-weight:700;letter-spacing:-.3px}
+.modal-close{background:var(--surface3);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 14px;font-size:13px;cursor:pointer;font-family:'Syne',sans-serif}
+.modal-close:hover{border-color:var(--accent);color:var(--accent2)}
+.modal-filter{display:flex;gap:8px;padding:16px 28px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.filter-btn{background:var(--surface2);border:1px solid var(--border);color:var(--muted);border-radius:99px;padding:5px 14px;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;text-transform:uppercase;letter-spacing:.05em;transition:all .15s}
+.filter-btn:hover,.filter-btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.modal-body{padding:20px 28px;display:flex;flex-direction:column;gap:12px}
+.qa-card{background:var(--surface2);border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.qa-card-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--border);flex-wrap:wrap}
+.qa-card-q{padding:14px 16px;font-size:15px;font-weight:600;line-height:1.6;color:var(--text)}
+.qa-card-a{padding:12px 16px;background:var(--surface3);border-top:1px solid var(--border);font-size:14px;color:var(--green);font-weight:600;line-height:1.6}
+.qa-card-exp{padding:10px 16px;background:#0d0d0f;border-top:1px solid var(--border);font-size:13px;color:var(--muted);font-family:'DM Mono',monospace;line-height:1.6}
+.qa-num{font-size:11px;font-family:'DM Mono',monospace;color:var(--muted);margin-left:auto;flex-shrink:0}
+
+.btn-all-qa{background:transparent;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12px;cursor:pointer;font-family:'DM Mono',monospace;transition:color .15s,border-color .15s;white-space:nowrap}
+.btn-all-qa:hover{color:var(--accent2);border-color:var(--accent)}
+
+/* inline per-card Q&A panel */
+.qa-panel{display:none;margin-top:16px;background:var(--surface2);border:1px solid var(--faint);border-radius:16px;overflow:hidden}
+.qa-panel.show{display:block;animation:cardIn .2s ease}
+.qa-section{padding:16px 20px}
+.qa-section+.qa-section{border-top:1px solid var(--border)}
+.qa-label{font-size:10px;font-family:'DM Mono',monospace;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:6px}
+.qa-content{font-size:15px;line-height:1.65;color:var(--text)}
+.qa-answer{font-size:15px;line-height:1.65;color:var(--green);font-weight:600}
 
 /* recall meter */
 .recall-bar{display:flex;gap:4px;margin-bottom:28px;align-items:center}
@@ -149,10 +183,13 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
   .match-left{font-size:13px}
   .match-sel{font-size:14px}
   .actions{flex-direction:column}
-  .btn-check,.btn-next,.btn-skip{width:100%;text-align:center;padding:15px}
+  .btn-check,.btn-next,.btn-skip,.btn-view{width:100%;text-align:center;padding:15px}
   .end-pct{font-size:72px}
   .end-grid{grid-template-columns:repeat(3,1fr)}
   .recall-label{display:none}
+  .modal-box{border-radius:16px}
+  .modal-header,.modal-body{padding:16px}
+  .modal-filter{padding:12px 16px}
 }
 </style>
 </head>
@@ -160,7 +197,22 @@ body::before{content:'';position:fixed;inset:0;background-image:url("data:image/
 <div class="wrap">
   <div class="header">
     <div class="logo">SE<span>Quiz</span></div>
-    <div class="session-info" id="session-info">Session 1 · 0 done</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="btn-all-qa" onclick="openAllQA()">📋 All Q&amp;A</button>
+      <div class="session-info" id="session-info">Session 1 · 0 done</div>
+    </div>
+  </div>
+
+  <!-- All Q&A Modal -->
+  <div class="modal-overlay" id="qa-modal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <span class="modal-title">All Questions &amp; Answers</span>
+        <button class="modal-close" onclick="closeAllQA()">✕ Close</button>
+      </div>
+      <div class="modal-filter" id="modal-filter"></div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
   </div>
 
   <!-- Quiz screen -->
@@ -457,6 +509,17 @@ function renderCard(){
     ${q.hint ? `<div class="hint">Hint: ${q.hint}</div>` : ''}
     ${renderInput(q)}
     <div class="feedback" id="fb"></div>
+    <div class="qa-panel" id="qa-panel">
+      <div class="qa-section">
+        <div class="qa-label">Question</div>
+        <div class="qa-content">${q.q}</div>
+      </div>
+      <div class="qa-section">
+        <div class="qa-label">Answer</div>
+        <div class="qa-answer">${getFullAnswer(q)}</div>
+      </div>
+      ${q.exp ? `<div class="qa-section"><div class="qa-label">Explanation</div><div class="qa-content" style="color:var(--muted)">${q.exp}</div></div>` : ''}
+    </div>
   </div>
   <div class="actions" id="actions">${renderActions(q)}</div>`;
 
@@ -472,6 +535,14 @@ function formatQ(q){
   let text = q.q;
   q.blanks.forEach(()=>{ text = text.replace('_____','<span class="blank-span">?</span>'); });
   return text;
+}
+
+function getFullAnswer(q){
+  if(q.type === 'mcq') return q.options[q.answer];
+  if(q.type === 'tf') return q.answer ? 'True' : 'False';
+  if(q.type === 'fill') return q.blanks.join(' / ');
+  if(q.type === 'match') return q.pairs.map(p=>`${p[0]} → ${p[1]}`).join('<br>');
+  return '';
 }
 
 function renderInput(q){
@@ -506,10 +577,12 @@ function renderInput(q){
 function renderActions(q){
   if(q.type === 'fill' || q.type === 'match'){
     return `<button class="btn-check" id="btn-check">Check Answer</button>
-            <button class="btn-skip" id="btn-skip">Skip →</button>`;
+            <button class="btn-skip" id="btn-skip">Skip →</button>
+            <button class="btn-view" id="btn-view">👁 View Answer</button>`;
   }
   return `<button class="btn-next" id="btn-next" style="display:none">Next →</button>
-          <button class="btn-skip" id="btn-skip">Skip →</button>`;
+          <button class="btn-skip" id="btn-skip">Skip →</button>
+          <button class="btn-view" id="btn-view">👁 View Answer</button>`;
 }
 
 function bindInputEvents(q){
@@ -550,6 +623,14 @@ function bindInputEvents(q){
   // Next (for MCQ/TF revealed after answer)
   const nextBtn = document.getElementById('btn-next');
   if(nextBtn) nextBtn.addEventListener('click', ()=>{ nextCard(); });
+  // View Answer toggle
+  const viewBtn = document.getElementById('btn-view');
+  if(viewBtn) viewBtn.addEventListener('click', ()=>{
+    const panel = document.getElementById('qa-panel');
+    if(!panel) return;
+    const open = panel.classList.toggle('show');
+    viewBtn.textContent = open ? '✕ Hide Answer' : '👁 View Answer';
+  });
 }
 
 // ── ANSWER HANDLERS ───────────────────────────────────────────────────────────
@@ -596,7 +677,7 @@ function handleFill(q){
     if(!inp) return;
     const val = inp.value.trim().toLowerCase();
     const exp = ans.toLowerCase();
-    const ok = val === exp || exp.includes(val) || val.includes(exp);
+    const ok = val.length > 0 && (val === exp || exp.includes(val) || val.includes(exp));
     inp.disabled = true;
     inp.classList.add(ok ? 'correct' : 'wrong');
     userAnswers.push(inp.value.trim());
@@ -727,8 +808,61 @@ function showEnd(){
   }
 }
 
+// ── ALL Q&A MODAL ─────────────────────────────────────────────────────────────
+let activeFilter = 'all';
+
+function openAllQA(){
+  activeFilter = 'all';
+  renderModalFilter();
+  renderModalBody();
+  document.getElementById('qa-modal').classList.add('show');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeAllQA(){
+  document.getElementById('qa-modal').classList.remove('show');
+  document.body.style.overflow = '';
+}
+
+// Close on backdrop click
+document.getElementById('qa-modal').addEventListener('click', function(e){
+  if(e.target === this) closeAllQA();
+});
+
+function renderModalFilter(){
+  const marks = ['all', ...new Set(ALL_Q.map(q=>q.mark))];
+  document.getElementById('modal-filter').innerHTML = marks.map(m=>
+    `<button class="filter-btn${m===activeFilter?' active':''}" onclick="setFilter('${m}')">${m==='all'?'All':m}</button>`
+  ).join('');
+}
+
+function setFilter(mark){
+  activeFilter = mark;
+  renderModalFilter();
+  renderModalBody();
+}
+
+function renderModalBody(){
+  const list = activeFilter === 'all' ? ALL_Q : ALL_Q.filter(q=>q.mark===activeFilter);
+  document.getElementById('modal-body').innerHTML = list.map((q,i)=>{
+    const ans = getFullAnswer(q);
+    const expHtml = q.exp ? `<div class="qa-card-exp">💡 ${q.exp}</div>` : '';
+    const hintHtml = q.hint ? `<div class="qa-card-exp">Hint: ${q.hint}</div>` : '';
+    return `<div class="qa-card">
+      <div class="qa-card-head">
+        <span class="badge badge-topic">${q.topic}</span>
+        <span class="badge badge-type">${q.mark}</span>
+        <span class="badge badge-type">${{mcq:'MCQ',tf:'T/F',fill:'Fill',match:'Match'}[q.type]}</span>
+        <span class="qa-num">#${q.id+1}</span>
+      </div>
+      <div class="qa-card-q">${q.q}</div>
+      <div class="qa-card-a">✓ ${ans}</div>
+      ${expHtml}${hintHtml}
+    </div>`;
+  }).join('');
+}
+
 function restart(){
-  // Reset session counters but keep SM data (spaced repetition persists)
   sessionDone = 0; sessionCorrect = 0; sessionWrong = 0;
   wrongItems = [];
   step = 0;
