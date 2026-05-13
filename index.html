@@ -574,8 +574,11 @@ function handleTF(q, selected){
   const tBtn = document.getElementById('tf-true');
   const fBtn = document.getElementById('tf-false');
   tBtn.disabled = true; fBtn.disabled = true;
-  if(q.answer === true) tBtn.classList.add('correct'); else tBtn.classList.add(selected===true?'wrong':'');
-  if(q.answer === false) fBtn.classList.add('correct'); else fBtn.classList.add(selected===false?'wrong':'');
+  // Always show the correct answer in green
+  if(q.answer === true) tBtn.classList.add('correct');
+  else if(selected === true) tBtn.classList.add('wrong');
+  if(q.answer === false) fBtn.classList.add('correct');
+  else if(selected === false) fBtn.classList.add('wrong');
   const expTxt = q.exp ? ' ' + q.exp : '';
   showFeedback(correct, (correct?'✓ Correct!':'✗ Wrong — it is '+(q.answer?'True':'False')+'.') + expTxt);
   recordResult(q.id, correct);
@@ -729,6 +732,7 @@ function restart(){
   sessionDone = 0; sessionCorrect = 0; sessionWrong = 0;
   wrongItems = [];
   step = 0;
+  answered = false;
   // Reset SM for fresh start
   ALL_Q.forEach(q=>{ SM[q.id]={interval:0, nextAt:0, ease:2.5, streak:0, correct:0, wrong:0, seen:false}; });
   document.getElementById('end-screen').classList.remove('active');
